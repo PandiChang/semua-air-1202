@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Apakah semua air sama? - make.fun one-line entry.
 
-Reads entry.txt, checks the house gate (1-160 characters, a single
+Reads entry.txt, checks the house gate (1-140 characters, a single
 line, not only whitespace), writes the entry to /output/entry.txt
 and prints it. Python 3 standard library only, no network.
 """
@@ -19,11 +19,11 @@ def main() -> int:
     if not text:
         print("entry is empty", file=sys.stderr)
         return 1
-    if "\n" in text:
+    if "\n" in text or "\r" in text:
         print("entry must be a single line", file=sys.stderr)
         return 1
-    if not 1 <= len(text) <= 160:
-        print("entry is %d chars, gate is 1-160" % len(text), file=sys.stderr)
+    if not 1 <= len(text) <= 140:
+        print("entry is %d chars, gate is 1-140" % len(text), file=sys.stderr)
         return 1
 
     output = "/output/entry.txt"
@@ -39,7 +39,17 @@ def main() -> int:
             f.write(text)
         print("wrote %s (local fallback)" % output, file=sys.stderr)
 
-    print(text)
+    # Round-trip check: the file the judges read must be byte-identical
+    # to the validated text, so a stray newline or encoding slip fails
+    # here instead of at grading time.
+    with open(output, "r", encoding="utf-8") as f:
+        written = f.read()
+    if written != text:
+        print("round-trip mismatch: wrote %d chars, read back %d"
+              % (len(text), len(written)), file=sys.stderr)
+        return 1
+
+    print("%s (%d chars)" % (text, len(text)))
     return 0
 
 
